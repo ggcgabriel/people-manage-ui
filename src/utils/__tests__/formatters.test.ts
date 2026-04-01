@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatDate, formatPhone } from '../formatters'
+import { formatDate, formatDateTime, formatPhone } from '../formatters'
 
 describe('formatDate', () => {
   it('formats ISO date string to dd/mm/yyyy', () => {
@@ -12,6 +12,24 @@ describe('formatDate', () => {
 
   it('pads single-digit day and month', () => {
     expect(formatDate('2005-03-05T00:00:00.000Z')).toBe('05/03/2005')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('formats ISO datetime to dd/mm/yyyy hh:mm', () => {
+    expect(formatDateTime('2026-04-01T10:30:00.000Z')).toBe('01/04/2026 10:30')
+  })
+
+  it('pads single-digit values', () => {
+    expect(formatDateTime('2005-03-05T08:05:00.000Z')).toBe('05/03/2005 08:05')
+  })
+
+  it('formats midnight correctly', () => {
+    expect(formatDateTime('2000-01-15T00:00:00.000Z')).toBe('15/01/2000 00:00')
+  })
+
+  it('formats end-of-day time', () => {
+    expect(formatDateTime('2026-12-31T23:59:00.000Z')).toBe('31/12/2026 23:59')
   })
 })
 

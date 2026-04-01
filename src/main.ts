@@ -12,7 +12,7 @@ const vuetify = createVuetify({
     themes: {
       light: {
         colors: {
-          primary: '#1A3C6E',
+          primary: '#16A34A',
         },
       },
     },

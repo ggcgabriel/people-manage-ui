@@ -12,7 +12,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  create: []
   edit: [person: Person]
   delete: [person: Person]
   'toggle-status': [person: Person]
@@ -26,7 +25,7 @@ const headers = [
   { title: 'Data de Nascimento', key: 'birthDate', sortable: false },
   { title: 'Telefone', key: 'phone', sortable: false },
   { title: 'Status', key: 'isActive', sortable: false },
-  { title: 'Ações', key: 'actions', sortable: false },
+  { title: 'Ações', key: 'actions', sortable: false, align: 'end' as const },
 ]
 
 const totalItems = computed(() => props.meta?.total ?? 0)
@@ -52,12 +51,13 @@ function onUpdateOptions(options: { page: number; itemsPerPage: number }) {
 </script>
 
 <template>
-  <v-card variant="outlined" class="mb-4 pa-4">
-    <v-row dense align="center">
+  <v-card variant="outlined" class="mb-6 pa-4">
+    <v-row dense align="end">
       <v-col cols="12" sm="3">
+        <label class="text-caption text-medium-emphasis d-block mb-1">Nome</label>
         <v-text-field
           v-model="localName"
-          label="Nome"
+          placeholder="Buscar por nome..."
           aria-label="Filtrar por nome"
           clearable
           density="compact"
@@ -66,9 +66,10 @@ function onUpdateOptions(options: { page: number; itemsPerPage: number }) {
         />
       </v-col>
       <v-col cols="12" sm="3">
+        <label class="text-caption text-medium-emphasis d-block mb-1">E-mail</label>
         <v-text-field
           v-model="localEmail"
-          label="E-mail"
+          placeholder="Buscar por e-mail..."
           aria-label="Filtrar por e-mail"
           clearable
           density="compact"
@@ -77,9 +78,10 @@ function onUpdateOptions(options: { page: number; itemsPerPage: number }) {
         />
       </v-col>
       <v-col cols="12" sm="2">
+        <label class="text-caption text-medium-emphasis d-block mb-1">CPF</label>
         <v-text-field
           v-model="localCpf"
-          label="CPF"
+          placeholder="000.000.000-00"
           aria-label="Filtrar por CPF"
           clearable
           density="compact"
@@ -88,6 +90,7 @@ function onUpdateOptions(options: { page: number; itemsPerPage: number }) {
         />
       </v-col>
       <v-col cols="12" sm="2">
+        <label class="text-caption text-medium-emphasis d-block mb-1">Status</label>
         <v-select
           v-model="localIsActive"
           :items="[
@@ -95,26 +98,21 @@ function onUpdateOptions(options: { page: number; itemsPerPage: number }) {
             { title: 'Ativos', value: true },
             { title: 'Inativos', value: false },
           ]"
-          label="Status"
+          placeholder="Todos"
           aria-label="Filtrar por status"
           density="compact"
           hide-details
         />
       </v-col>
-      <v-col cols="12" sm="2" class="d-flex justify-end">
-        <v-btn color="orange" variant="flat" prepend-icon="mdi-magnify" @click="applyFilters">
+      <v-col cols="12" sm="2" class="d-flex align-end">
+        <v-btn color="primary" variant="flat" prepend-icon="mdi-magnify" block @click="applyFilters">
           Filtrar
         </v-btn>
       </v-col>
     </v-row>
   </v-card>
 
-  <div class="mb-4">
-    <v-btn color="primary" variant="outlined" prepend-icon="mdi-plus" @click="emit('create')">
-      Criar Pessoa
-    </v-btn>
-  </div>
-
+  <v-card variant="outlined" class="overflow-hidden">
   <v-data-table-server
     :headers="headers"
     :items="persons"
@@ -128,13 +126,11 @@ function onUpdateOptions(options: { page: number; itemsPerPage: number }) {
     @update:options="onUpdateOptions"
   >
     <template #item.fullName="{ item }">
-      <router-link :to="{ name: 'person-detail', params: { id: item.id } }" class="text-primary text-decoration-none">
-        {{ item.fullName }}
-      </router-link>
+      <span class="font-weight-medium">{{ item.fullName }}</span>
     </template>
 
     <template #item.cpf="{ item }">
-      {{ formatCpf(item.cpf) }}
+      <span class="font-weight-regular" style="font-family: monospace;">{{ formatCpf(item.cpf) }}</span>
     </template>
 
     <template #item.birthDate="{ item }">
@@ -146,43 +142,45 @@ function onUpdateOptions(options: { page: number; itemsPerPage: number }) {
     </template>
 
     <template #item.isActive="{ item }">
-      <div class="d-flex align-center">
-        <v-switch
-          :model-value="item.isActive"
-          :aria-label="`Alternar status de ${item.fullName}`"
-          color="success"
-          density="compact"
-          hide-details
-          @update:model-value="emit('toggle-status', item)"
+      <v-chip
+        :color="item.isActive ? 'success' : undefined"
+        :variant="item.isActive ? 'tonal' : 'flat'"
+        size="small"
+        label
+      >
+        <span
+          class="rounded-circle d-inline-block mr-2"
+          :style="{
+            width: '6px',
+            height: '6px',
+            backgroundColor: item.isActive ? 'rgb(var(--v-theme-success))' : '#9e9e9e',
+          }"
         />
-        <span :class="item.isActive ? 'text-success' : 'text-grey'" class="ml-2 text-body-2 font-weight-medium">
-          {{ item.isActive ? 'Ativo' : 'Inativo' }}
-        </span>
-      </div>
+        {{ item.isActive ? 'Ativo' : 'Inativo' }}
+      </v-chip>
     </template>
 
     <template #item.actions="{ item }">
-      <v-btn
-        icon
-        size="small"
-        color="orange"
-        variant="flat"
-        class="mr-1"
-        aria-label="Editar pessoa"
-        @click="emit('edit', item)"
-      >
-        <v-icon>mdi-pencil</v-icon>
-      </v-btn>
-      <v-btn
-        icon
-        size="small"
-        color="red"
-        variant="flat"
-        aria-label="Excluir pessoa"
-        @click="emit('delete', item)"
-      >
-        <v-icon>mdi-delete</v-icon>
-      </v-btn>
+      <div class="d-flex justify-end">
+        <v-menu>
+          <template #activator="{ props }">
+            <v-btn icon variant="text" size="small" v-bind="props" aria-label="Abrir menu de ações">
+              <v-icon>mdi-dots-horizontal</v-icon>
+            </v-btn>
+          </template>
+          <v-list density="compact" min-width="160">
+            <v-list-item prepend-icon="mdi-eye-outline" title="Ver detalhes" :to="{ name: 'person-detail', params: { id: item.id } }" />
+            <v-list-item prepend-icon="mdi-pencil" title="Editar" @click="emit('edit', item)" />
+            <v-list-item
+              :prepend-icon="item.isActive ? 'mdi-toggle-switch-off-outline' : 'mdi-toggle-switch-outline'"
+              :title="item.isActive ? 'Desativar' : 'Ativar'"
+              @click="emit('toggle-status', item)"
+            />
+            <v-list-item prepend-icon="mdi-delete" title="Excluir" class="text-error" @click="emit('delete', item)" />
+          </v-list>
+        </v-menu>
+      </div>
     </template>
   </v-data-table-server>
+  </v-card>
 </template>

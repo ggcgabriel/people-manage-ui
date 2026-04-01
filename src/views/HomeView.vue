@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Person, PersonFormData, PersonFilters } from '../types/person'
+import { ApiError } from '../helpers/api.helper'
 import { usePersons } from '../composables/usePersons'
 import { useSnackbar } from '../composables/useSnackbar'
 import PersonTable from '../components/PersonTable.vue'
@@ -72,8 +73,12 @@ async function handleSave(data: PersonFormData) {
     }
     dialogOpen.value = false
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Erro inesperado'
-    showError(message)
+    if (err instanceof ApiError && err.isConflict) {
+      showError('CPF ou e-mail já cadastrado. Verifique os dados e tente novamente.')
+    } else {
+      const message = err instanceof Error ? err.message : 'Erro inesperado'
+      showError(message)
+    }
   }
 }
 
@@ -91,18 +96,27 @@ async function handleConfirmDelete() {
 </script>
 
 <template>
-  <v-app-bar color="primary" density="default">
-    <v-app-bar-title>Cadastro de Pessoas</v-app-bar-title>
-    <v-spacer />
-    <v-btn icon>
-      <v-avatar color="orange" size="36">
-        <v-icon>mdi-account</v-icon>
-      </v-avatar>
-    </v-btn>
-  </v-app-bar>
+  <v-card flat class="border-b">
+    <div class="d-flex align-center justify-space-between px-6 pt-3">
+      <div class="d-flex align-center ga-3">
+        <v-avatar color="primary" variant="tonal" size="32">
+          <v-icon size="16">mdi-account-group</v-icon>
+        </v-avatar>
+        <h1 class="text-h6 font-weight-bold">Cadastro de Pessoas</h1>
+      </div>
+    </div>
+    <div class="d-flex align-center justify-space-between px-6 pb-4 pt-1">
+      <span class="text-body-2 text-medium-emphasis">
+        <strong>{{ meta?.total ?? 0 }}</strong> pessoas cadastradas
+      </span>
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">
+        Criar Pessoa
+      </v-btn>
+    </div>
+  </v-card>
 
   <v-main>
-    <v-container>
+    <v-container class="pt-6">
       <v-alert v-if="error" type="error" class="mb-4" closable>
         {{ error instanceof Error ? error.message : 'Erro ao carregar dados' }}
         <template #append>
@@ -115,7 +129,6 @@ async function handleConfirmDelete() {
         :loading="loading"
         :meta="meta"
         :filters="filters"
-        @create="openCreate"
         @edit="openEdit"
         @delete="openDelete"
         @toggle-status="handleToggleStatus"
