@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import HomeView from './views/HomeView.vue'
+import { provideSnackbar } from './composables/useSnackbar'
+
+provideSnackbar()
 </script>
 
 <template>
   <v-app>
-    <HomeView />
+    <router-view />
   </v-app>
 </template>

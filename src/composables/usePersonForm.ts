@@ -2,16 +2,31 @@ import { reactive, ref, computed } from 'vue'
 import type { Person, PersonFormData } from '../types/person'
 import { isValidCpf, sanitizeCpf } from '../utils/cpf'
 
-interface FormErrors {
-  fullName: string
-  email: string
-  cpf: string
-  birthDate: string
-  phone: string
-}
-
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_REGEX = /^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/
+
+type VuetifyRule = (value: string) => true | string
+
+export const rules: Record<string, VuetifyRule[]> = {
+  fullName: [
+    (v: string) => !!v?.trim() || 'Nome completo é obrigatório',
+  ],
+  email: [
+    (v: string) => !!v?.trim() || 'E-mail é obrigatório',
+    (v: string) => EMAIL_REGEX.test(v) || 'E-mail inválido',
+  ],
+  cpf: [
+    (v: string) => !!v?.trim() || 'CPF é obrigatório',
+    (v: string) => isValidCpf(sanitizeCpf(v)) || 'CPF inválido',
+  ],
+  birthDate: [
+    (v: string) => !!v || 'Data de nascimento é obrigatória',
+  ],
+  phone: [
+    (v: string) => !!v?.trim() || 'Telefone é obrigatório',
+    (v: string) => PHONE_REGEX.test(v) || 'Telefone inválido. Ex: (11) 91234-5678',
+  ],
+}
 
 export function usePersonForm() {
   const editingId = ref<string | null>(null)
@@ -24,61 +39,7 @@ export function usePersonForm() {
     phone: '',
   })
 
-  const errors = reactive<FormErrors>({
-    fullName: '',
-    email: '',
-    cpf: '',
-    birthDate: '',
-    phone: '',
-  })
-
   const isEditing = computed(() => !!editingId.value)
-
-  function validate(): boolean {
-    let valid = true
-
-    errors.fullName = ''
-    errors.email = ''
-    errors.cpf = ''
-    errors.birthDate = ''
-    errors.phone = ''
-
-    if (!formData.fullName.trim()) {
-      errors.fullName = 'Nome completo é obrigatório'
-      valid = false
-    }
-
-    if (!formData.email.trim()) {
-      errors.email = 'E-mail é obrigatório'
-      valid = false
-    } else if (!EMAIL_REGEX.test(formData.email)) {
-      errors.email = 'E-mail inválido'
-      valid = false
-    }
-
-    if (!formData.cpf.trim()) {
-      errors.cpf = 'CPF é obrigatório'
-      valid = false
-    } else if (!isValidCpf(sanitizeCpf(formData.cpf))) {
-      errors.cpf = 'CPF inválido'
-      valid = false
-    }
-
-    if (!formData.birthDate) {
-      errors.birthDate = 'Data de nascimento é obrigatória'
-      valid = false
-    }
-
-    if (!formData.phone.trim()) {
-      errors.phone = 'Telefone é obrigatório'
-      valid = false
-    } else if (!PHONE_REGEX.test(formData.phone)) {
-      errors.phone = 'Telefone inválido. Ex: (11) 91234-5678'
-      valid = false
-    }
-
-    return valid
-  }
 
   function reset() {
     editingId.value = null
@@ -87,11 +48,6 @@ export function usePersonForm() {
     formData.cpf = ''
     formData.birthDate = ''
     formData.phone = ''
-    errors.fullName = ''
-    errors.email = ''
-    errors.cpf = ''
-    errors.birthDate = ''
-    errors.phone = ''
   }
 
   function loadPerson(person: Person) {
@@ -101,12 +57,7 @@ export function usePersonForm() {
     formData.cpf = person.cpf
     formData.birthDate = person.birthDate.substring(0, 10)
     formData.phone = person.phone
-    errors.fullName = ''
-    errors.email = ''
-    errors.cpf = ''
-    errors.birthDate = ''
-    errors.phone = ''
   }
 
-  return { formData, errors, isEditing, editingId, validate, reset, loadPerson }
+  return { formData, rules, isEditing, editingId, validate: () => true, reset, loadPerson }
 }
