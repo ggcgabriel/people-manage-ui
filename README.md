@@ -5,7 +5,7 @@ Frontend para gerenciamento de pessoas (CRUD) construido com Vue 3, TypeScript, 
 ## Requisitos
 
 - Node.js >= 20
-- API (ver [API]([API_GUIDE.md](https://github.com/ggcgabriel/people-manage-api)))
+- API https://github.com/ggcgabriel/people-manage-api
 
 ## Setup
 
